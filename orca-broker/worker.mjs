@@ -127,7 +127,8 @@ function stable(v) {
 function optionalId(value, pattern) {
   return value === undefined || value === null || (typeof value === "string" && pattern.test(value));
 }
-export async function handle(request, env, now = nowSeconds()) {
+export async function handle(request, env, now) {
+  now = typeof now === "number" && Number.isFinite(now) ? now : nowSeconds();
   if (env.BROKER_ENABLED !== "true") return out(503, { error: "disabled" });
   let cfg, principal;
   try {
@@ -285,4 +286,4 @@ export async function handle(request, env, now = nowSeconds()) {
     return out(503, { error: "state unavailable; reconcile before retry" });
   }
 }
-export default { fetch: handle };
+export default { fetch: (request, env) => handle(request, env) };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handle } from "./worker.mjs";
+import workerDefault, { handle } from "./worker.mjs";
 import { createSqliteD1, startLocalBroker } from "./local-server.mjs";
 
 const SUBMIT_TOKEN = "a".repeat(40);
@@ -220,6 +220,24 @@ test("expired queued jobs are never claimed and blocked transitions work", async
     );
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { state: "blocked" });
+  } finally {
+    d1.close();
+  }
+});
+
+test("default Cloudflare fetch(request, env, ctx) ignores ExecutionContext 3rd arg", async () => {
+  const d1 = createSqliteD1();
+  const env = baseEnv(d1);
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const fakeCtx = { waitUntil() {}, passThroughOnException() {} };
+    const res = await workerDefault.fetch(
+      req("/v1/jobs", SUBMIT_TOKEN, sampleEnvelope({ job_id: "job-ctx-1", expires_at: now + 600 })),
+      env,
+      fakeCtx
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { job_id: "job-ctx-1", state: "queued" });
   } finally {
     d1.close();
   }
