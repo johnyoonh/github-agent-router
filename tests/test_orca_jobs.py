@@ -214,7 +214,7 @@ class OrcaJobTests(unittest.TestCase):
             def do_POST(self):
                 length = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
-                seen.append((self.path, self.headers.get("Authorization"), body))
+                seen.append((self.path, self.headers.get("Authorization"), self.headers.get("User-Agent"), body))
                 if self.path == "/redirect/v1/jobs":
                     self.send_response(302)
                     self.send_header("Location", "https://evil.example/v1/jobs")
@@ -238,6 +238,7 @@ class OrcaJobTests(unittest.TestCase):
             self.assertEqual(res["state"], "queued")
             status = get_job_status(base, token, "job-1", allow_insecure_localhost=True)
             self.assertEqual(status["state"], "queued")
+            self.assertEqual(seen[0][2], "github-agent-router-orca/1.0")
             with self.assertRaises(BrokerError):
                 submit_job(f"{base}/redirect", token, env, allow_insecure_localhost=True)
         finally:
